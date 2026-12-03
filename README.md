@@ -82,6 +82,7 @@ browser ──▶ static host (React app)
 | Path | What |
 | --- | --- |
 | `frontend/` | React + Vite app (JSX) |
+| `nl2sql-service/` | Optional Node service: plain-English questions to validated MySQL queries (Claude API); see its [README](nl2sql-service/README.md) |
 | `config/` | App, branding, feature switches, eMachine queries and write fields (+ schema) |
 | `api/` | The eMachine endpoints the app uses (OpenAPI) |
 | `tests/e2e/` | Browser tests against a mock eMachine |

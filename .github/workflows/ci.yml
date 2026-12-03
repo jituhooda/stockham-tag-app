@@ -42,6 +42,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  nl2sql-service:
+    name: NL-to-SQL service tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nl2sql-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nl2sql-service/package-lock.json
+      - run: npm ci
+      - run: npm test
+
   e2e:
     name: Browser end-to-end (mock eMachine)
     runs-on: ubuntu-latest
