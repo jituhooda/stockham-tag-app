@@ -1,19 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { toSafeHtml } from '../lib/askHtml.js';
+import { askQuestion } from '../lib/askApi.js';
 
 const STARTERS = [
   'How many tags have used the most employees?',
   'Which are the top most expensive tags in 2026?',
   'What materials cost the most?',
 ];
-
-function extractAnswer(result) {
-  const payload = result && result.data !== undefined ? result.data : result;
-  if (typeof payload === 'string') return payload;
-  if (!payload) return 'No answer returned.';
-  const block = Array.isArray(payload.content) ? payload.content.find((b) => b.type === 'text') : null;
-  return block?.text || payload.text || payload.answer || (typeof payload.data === 'string' ? payload.data : '') || payload.content?.[0]?.text || payload.choices?.[0]?.message?.content || JSON.stringify(payload);
-}
 
 export function AskMe() {
   const [open, setOpen] = useState(false);
@@ -33,18 +26,8 @@ export function AskMe() {
     setInput('');
     setBusy(true);
     try {
-      const res = await fetch('/api/integrations/stockham_nlp_query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          path: '/api/v1/prediction/21567dff-c942-4101-90a0-ba5f52b46804',
-          method: 'POST',
-          json_body: { question },
-        }),
-      });
-      if (!res.ok) throw new Error('Request failed (' + res.status + ')');
-      const result = await res.json();
-      setMessages((m) => [...m, { role: 'bot', text: extractAnswer(result) }]);
+      const answer = await askQuestion(question);
+      setMessages((m) => [...m, { role: 'bot', text: answer }]);
     } catch (e) {
       setMessages((m) => [...m, { role: 'err', text: 'Sorry, I could not get an answer. ' + (e.message || '') }]);
     } finally {

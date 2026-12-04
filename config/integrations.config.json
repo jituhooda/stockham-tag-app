@@ -1,5 +1,8 @@
 {
   "$schema": "./config.schema.json#/definitions/integrations",
+  "askMe": {
+    "url": "https://apex.aziro.io/apexflow/api/v1/prediction/429c8c5d-6875-46a9-90fc-97e32d9acd85"
+  },
   "emachine": {
     "baseUrl": "https://emachine.instantar.io",
     "queryPath": "/datamodel/api/model_query",

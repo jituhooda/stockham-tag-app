@@ -20,6 +20,7 @@ export const apexConfig = {
   app: appConfig,
   branding,
   features,
+  askMe: integrations.askMe,
   emachine: {
     // eMachine is called directly from the browser (never through this site); its CORS settings allow it.
     baseUrl: (env.VITE_EMACHINE_BASE_URL || emachine.baseUrl).replace(/\/$/, ''),

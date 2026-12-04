@@ -113,6 +113,17 @@
         "$schema": {
           "type": "string"
         },
+        "askMe": {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        },
         "submit": {
           "type": "object",
           "required": [

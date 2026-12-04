@@ -13,6 +13,10 @@ Everything is bundled into the web app at build time.
 
 Only flip a feature switch once its eMachine call is implemented and tested.
 
+Ask Me sends questions directly to `askMe.url` in `integrations.config.json`; it
+does not send the eMachine token. If the service's host changes, update the
+`connect-src` security policies in `netlify.toml` and `infrastructure/nginx/security-headers.conf`.
+
 ## Build-time variables (`frontend/.env.local`, Docker build args)
 
 | Variable | Default | |
