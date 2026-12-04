@@ -12,7 +12,7 @@ export async function askQuestion(question) {
   const res = await fetch(apexConfig.askMe.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ path: apexConfig.askMe.path, method: 'POST', json_body: { question } }),
   });
   if (!res.ok) throw new Error('Request failed (' + res.status + ')');
   const text = await res.text();

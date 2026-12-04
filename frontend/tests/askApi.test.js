@@ -3,13 +3,21 @@ import { askQuestion } from '../lib/askApi.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('sends the question to the prediction service and accepts a plain-text answer', async () => {
+it('sends the question through the same-origin integration proxy and accepts a plain-text answer', async () => {
   const fetchMock = vi.fn(async () => new Response('Answer', { headers: { 'Content-Type': 'text/html' } }));
   vi.stubGlobal('fetch', fetchMock);
   expect(await askQuestion('A question?')).toBe('Answer');
   expect(fetchMock).toHaveBeenCalledWith(
-    'https://apex.aziro.io/apexflow/api/v1/prediction/429c8c5d-6875-46a9-90fc-97e32d9acd85',
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: 'A question?' }) },
+    '/api/integrations/stockham_nlp_query',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path: '/api/v1/prediction/429c8c5d-6875-46a9-90fc-97e32d9acd85',
+        method: 'POST',
+        json_body: { question: 'A question?' },
+      }),
+    },
   );
 });
 

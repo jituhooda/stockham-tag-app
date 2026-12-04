@@ -115,9 +115,17 @@
         },
         "askMe": {
           "type": "object",
-          "required": ["url"],
+          "required": ["integration", "path", "devTarget"],
           "properties": {
-            "url": {
+            "integration": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "devTarget": {
               "type": "string",
               "format": "uri"
             }

@@ -13,9 +13,12 @@ Everything is bundled into the web app at build time.
 
 Only flip a feature switch once its eMachine call is implemented and tested.
 
-Ask Me sends questions directly to `askMe.url` in `integrations.config.json`; it
-does not send the eMachine token. If the service's host changes, update the
-`connect-src` security policies in `netlify.toml` and `infrastructure/nginx/security-headers.conf`.
+Ask Me posts to the same-origin `/api/integrations/<askMe.integration>` proxy with
+`{ path: askMe.path, method: "POST", json_body: { question } }`; it does not send
+the eMachine token. In studio deployments the studio serves that proxy. It stays
+same-origin because the prediction service rejects the `Origin: null` that sandboxed
+studio frames send. `npm run dev` / `preview` provide a local stand-in that forwards
+only `askMe.path` to `askMe.devTarget`. The Docker/nginx image has no such proxy.
 
 ## Build-time variables (`frontend/.env.local`, Docker build args)
 
