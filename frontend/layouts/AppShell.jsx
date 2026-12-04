@@ -1,4 +1,5 @@
 import { Outlet, useMatch } from 'react-router-dom';
+import { AskMe } from '../components/AskMe.jsx';
 import { Logo } from '../components/ui';
 import { useLayout } from '../hooks/useLayout';
 import { TagListPage } from '../pages/TagListPage';
@@ -19,6 +20,8 @@ export function AppShell() {
       <main className="shell__detail">
         <Outlet />
       </main>
+      {/* Lives in the shell, not a pane, so it stays visible when the phone layout hides the list. */}
+      <AskMe />
     </div>
   );
 }

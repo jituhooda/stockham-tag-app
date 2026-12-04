@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { IconAlert, IconBox, IconCalendar, IconChevronRight, IconDollar, IconMenu, IconPlus, IconUsers, IconWrench } from '../components/icons';
 import { MenuDrawer } from '../components/MenuDrawer';
-import { AskMe } from '../components/AskMe.jsx';
 import { NewTagDialog } from '../components/NewTagDialog';
 import { Banner, Logo, StatusPill } from '../components/ui';
 import { tagPath } from '../routes/router';
@@ -72,7 +71,6 @@ export function TagListPage() {
         </div>
       </div>
 
-      <AskMe />
       <MenuDrawer open={menu} onClose={() => setMenu(false)} />
       {adding && (
         <NewTagDialog

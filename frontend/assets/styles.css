@@ -144,7 +144,10 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .add-tag { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0; height: 46px; border: 0; border-radius: 14px; background: var(--dark-btn); color: #fff; font-size: 17px; font-weight: 600; box-shadow: 0 3px 10px rgba(20, 28, 45, 0.25); transition: background 0.15s, transform 0.1s var(--ease); }
 .add-tag:hover { background: #3d414a; }
 .ask-fab { position: fixed; right: 18px; bottom: 18px; z-index: 900; display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 20px; border: 0; border-radius: 999px; background: #1f6feb; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
-.ask-fab:hover { background: #1a5fcb; }
+.ask-fab { opacity: 0.55; transition: opacity 0.15s, bottom 0.15s; }
+.ask-fab:hover, .ask-fab:focus-visible, .ask-fab:active { opacity: 1; background: #1a5fcb; }
+/* Keep clear of the Save / Submit bar on tag pages. */
+.shell:has(.action-bar) .ask-fab { bottom: calc(76px + var(--safe-b)); }
 .ask-panel { position: fixed; right: 18px; bottom: 18px; z-index: 901; display: flex; flex-direction: column; width: min(380px, calc(100vw - 24px)); height: min(560px, calc(100vh - 36px)); background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
 .ask-panel__head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #1f6feb; color: #fff; font-weight: 700; }
 .ask-panel__head span { flex: 1; }
