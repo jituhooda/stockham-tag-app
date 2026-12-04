@@ -115,7 +115,7 @@
         },
         "askMe": {
           "type": "object",
-          "required": ["integration", "path", "devTarget"],
+          "required": ["integration", "path", "devTarget", "devPath"],
           "properties": {
             "integration": {
               "type": "string",
@@ -128,6 +128,10 @@
             "devTarget": {
               "type": "string",
               "format": "uri"
+            },
+            "devPath": {
+              "type": "string",
+              "pattern": "^/"
             }
           },
           "additionalProperties": false

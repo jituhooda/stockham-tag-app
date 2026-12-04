@@ -2,8 +2,9 @@
   "$schema": "./config.schema.json#/definitions/integrations",
   "askMe": {
     "integration": "stockham_nlp_query",
-    "path": "/api/v1/prediction/429c8c5d-6875-46a9-90fc-97e32d9acd85",
-    "devTarget": "https://apex.aziro.io/apexflow"
+    "path": "/api/v1/prediction/21567dff-c942-4101-90a0-ba5f52b46804",
+    "devTarget": "https://apex.aziro.io/apexflow",
+    "devPath": "/api/v1/prediction/429c8c5d-6875-46a9-90fc-97e32d9acd85"
   },
   "emachine": {
     "baseUrl": "https://emachine.instantar.io",

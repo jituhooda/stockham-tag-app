@@ -13,7 +13,7 @@ it('sends the question through the same-origin integration proxy and accepts a p
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        path: '/api/v1/prediction/429c8c5d-6875-46a9-90fc-97e32d9acd85',
+        path: '/api/v1/prediction/21567dff-c942-4101-90a0-ba5f52b46804',
         method: 'POST',
         json_body: { question: 'A question?' },
       }),

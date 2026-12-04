@@ -17,8 +17,10 @@ Ask Me posts to the same-origin `/api/integrations/<askMe.integration>` proxy wi
 `{ path: askMe.path, method: "POST", json_body: { question } }`; it does not send
 the eMachine token. In studio deployments the studio serves that proxy. It stays
 same-origin because the prediction service rejects the `Origin: null` that sandboxed
-studio frames send. `npm run dev` / `preview` provide a local stand-in that forwards
-only `askMe.path` to `askMe.devTarget`. The Docker/nginx image has no such proxy.
+studio frames send. `askMe.path` must be a chatflow on the server the studio's
+integration targets. `npm run dev` / `preview` provide a local stand-in that accepts
+only `askMe.path` and forwards it to `askMe.devTarget` + `askMe.devPath`. The
+Docker/nginx image has no such proxy.
 
 ## Build-time variables (`frontend/.env.local`, Docker build args)
 

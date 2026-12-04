@@ -4,7 +4,8 @@ import integrations from '../config/integrations.config.json' with { type: 'json
 
 // Local stand-in for the studio's /api/integrations/<name> proxy, so Ask Me stays same-origin.
 function askMeProxy() {
-  const { integration, path: allowedPath, devTarget } = integrations.askMe;
+  // The studio's integration serves a different chatflow server, so the local stand-in maps the studio path to devPath.
+  const { integration, path: allowedPath, devTarget, devPath } = integrations.askMe;
   const route = '/api/integrations/' + integration;
   const handler = async (req, res, next) => {
     if (req.url.split('?')[0] !== route) return next();
@@ -14,7 +15,7 @@ function askMeProxy() {
       for await (const c of req) chunks.push(c);
       const { path, method, json_body } = JSON.parse(Buffer.concat(chunks).toString() || '{}');
       if (path !== allowedPath) { res.statusCode = 400; return res.end('Bad path'); }
-      const upstream = await fetch(devTarget.replace(/\/$/, '') + path, {
+      const upstream = await fetch(devTarget.replace(/\/$/, '') + devPath, {
         method: method || 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(json_body ?? {}),
