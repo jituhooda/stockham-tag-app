@@ -1,0 +1,4 @@
+.agent_ids.json
+plans/
+__pycache__/
+.venv/
