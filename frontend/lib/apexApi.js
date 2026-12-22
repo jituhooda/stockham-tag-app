@@ -312,6 +312,7 @@ export const apexApi = {
     materials: async () => unique((await query('materials')).map(masterItem)),
     equipment: async () => unique((await query('equipment')).map(masterItem)),
     expenses: async () => unique((await query('expenses')).map(masterItem)),
+    laborRates: async () => rateTable(await query('laborRates')),
     jobs: async (divisions) => {
       const list = (divisions?.length ? divisions : apexConfig.app.defaultDivisions).slice(0, 20);
       return (await query('jobs', { divisions: list.map(sqlString).join(',') })).map((r) => ({

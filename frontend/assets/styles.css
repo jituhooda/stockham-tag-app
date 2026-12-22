@@ -264,8 +264,8 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .tab:hover { background: rgba(0, 0, 0, 0.05); }
 .tab.is-active { background: var(--navy); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(36, 48, 79, 0.35); }
 
-.subtabs { display: flex; justify-content: space-between; gap: 2px; padding: 14px 8px 6px; overflow-x: hidden; }
-.subtabs .subtab { flex: 0 1 auto; min-width: 0; padding: 8px clamp(6px, 2.4vw, 14px); font-size: clamp(12.5px, 3.7vw, 15px); overflow: hidden; text-overflow: ellipsis; }
+.subtabs { display: flex; justify-content: space-between; gap: 2px; padding: 14px 8px 6px; overflow-x: auto; }
+.subtabs .subtab { flex: 0 0 auto; padding: 8px clamp(6px, 2.4vw, 14px); font-size: clamp(12.5px, 3.7vw, 15px); }
 .subtab { padding: 8px 14px; border-radius: 999px; border: 1.5px solid transparent; color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
 .subtab:hover { background: rgba(0, 0, 0, 0.04); }
 .subtab.is-active { border-color: var(--navy); background: #fff; color: var(--navy); font-weight: 600; box-shadow: var(--shadow); }
@@ -310,6 +310,10 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .expense-other { flex: 0 0 100%; max-width: calc(100% - 48px); }
 .expense-row .amount { max-width: 150px; text-align: center; min-height: 42px; }
 .expense-total { text-align: right; padding: 4px 48px 0 0; color: var(--ink-2); }
+.cost-summary { display: grid; gap: 14px; margin-top: 8px; }
+.cost-summary > div { display: flex; justify-content: space-between; gap: 12px; }
+.cost-summary__total { border-top: 1px solid var(--line); padding-top: 14px; }
+.cost-summary p { margin: 0; }
 
 /* Cost lines: one column on narrow panes, two when the pane has room. */
 .tab-body { container: tab / inline-size; }

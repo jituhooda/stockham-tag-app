@@ -18,7 +18,7 @@ export function rateTable(rows) {
   const rates = {};
   for (const r of rows || []) {
     const amount = Number(r.Amount);
-    if (r.LaborType && Number.isFinite(amount)) rates[String(r.LaborType).trim()] = amount;
+    if (r.LaborType && r.Amount != null && r.Amount !== '' && Number.isFinite(amount)) rates[String(r.LaborType).trim()] = amount;
   }
   return rates;
 }
@@ -69,6 +69,25 @@ export function buildCostItems(rows, isPremium, rates, trades = {}) {
       budget_name: budgetName(str(r.code), trades),
     };
   });
+}
+
+/** Estimate from the current editor state, including unsaved lines. */
+export function summaryAmounts(tag, rates) {
+  const grouped = new Map();
+  for (const line of tag.labor) {
+    for (const [field, label] of [['regular', 'Regular'], ['overtime', 'Overtime'], ['doubleTime', 'Doubletime']]) {
+      if (tag.isPremium && field === 'regular') continue;
+      const quantity = Number(line[field]) || 0;
+      if (!quantity) continue;
+      const key = `${line.tradeId || line.trade}:${field}`;
+      const row = grouped.get(key) || { name: `${label} (Labor)`, quantity: 0 };
+      row.quantity += quantity;
+      grouped.set(key, row);
+    }
+  }
+  const labor = buildCostItems([...grouped.values()], tag.isPremium, rates).reduce((sum, item) => sum + item.estimated, 0);
+  const expenses = tag.expenses.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
+  return { labor, expenses, total: labor + expenses };
 }
 
 const rows = (list, fields) => (list || []).map((r) => Object.fromEntries(fields.map((f) => [f, str(r[f])])));
