@@ -4,8 +4,7 @@ import { IconBox, IconDollarBox, IconPlus, IconTrash, IconUsers } from '../../co
 import { NewEquipmentDialog } from '../../components/NewEquipmentDialog';
 import { NewMaterialDialog } from '../../components/NewMaterialDialog';
 import { apexApi } from '../../lib/apexApi';
-import { ApiError, WritesDisabledError } from '../../lib/apexHttp';
-import { summaryAmounts } from '../../lib/signedDoc';
+import { WritesDisabledError } from '../../lib/apexHttp';
 import { ActionBar, ConfirmDialog, SaveButton, SearchSelect, cx, useToast } from '../../components/ui';
 import { useMasterData } from '../../hooks/useMasterData';
 import { tagPath } from '../../routes/router';
@@ -16,7 +15,6 @@ const SUBS = [
   { key: 'material', label: 'Material' },
   { key: 'expenses', label: 'Expenses' },
   { key: 'equipment', label: 'Equipment' },
-  { key: 'summary', label: 'Summary' },
 ] ;
 
 export function CostTab(props) {
@@ -37,7 +35,6 @@ export function CostTab(props) {
         {sub === 'material' && <MaterialSection {...props} />}
         {sub === 'expenses' && <ExpenseSection {...props} />}
         {sub === 'equipment' && <EquipmentSection {...props} />}
-        {sub === 'summary' && <SummarySection tag={tag} />}
       </div>
       {!readOnly && (
         <ActionBar>
@@ -45,38 +42,6 @@ export function CostTab(props) {
         </ActionBar>
       )}
     </>
-  );
-}
-
-function SummarySection({ tag }) {
-  const rates = useMasterData('laborRates');
-  const hasLabor = tag.labor.some((line) => Number(line.overtime) || Number(line.doubleTime) || (!tag.isPremium && Number(line.regular)));
-  let amounts;
-  let error = hasLabor ? rates.error : '';
-  if (!error && (!hasLabor || !rates.loading)) {
-    try {
-      amounts = summaryAmounts(tag, rates.data);
-    } catch (e) {
-      if (!(e instanceof ApiError)) throw e;
-      error = e.message;
-    }
-  }
-  const money = (value) => value.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
-  const expenses = tag.expenses.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
-
-  return (
-    <section>
-      <div className="section-head"><IconDollarBox size={20} /><h3>SUMMARY</h3></div>
-      <div className="form-card cost-summary">
-        <div><span>Labor estimate</span><strong>{amounts ? money(amounts.labor) : rates.loading && !error ? 'Loading...' : 'Unavailable'}</strong></div>
-        <div><span>Expenses</span><strong>{money(expenses)}</strong></div>
-        <div><span>Material</span><strong>{tag.materials.length} {tag.materials.length === 1 ? 'item' : 'items'}</strong></div>
-        <div><span>Equipment</span><strong>{tag.equipment.length} {tag.equipment.length === 1 ? 'item' : 'items'}</strong></div>
-        <div className="cost-summary__total"><span>Estimated total</span><strong>{amounts ? money(amounts.total) : rates.loading && !error ? 'Loading...' : 'Unavailable'}</strong></div>
-        {error && <p className="banner banner--error" role="alert">{error}</p>}
-        <p className="muted small">Estimated total includes labor and expenses only. Material and equipment costs are not available.</p>
-      </div>
-    </section>
   );
 }
 

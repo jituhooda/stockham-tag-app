@@ -42,7 +42,7 @@
       "tagIssues": "select * from tag_issues where tag_id = '{tagId}'",
       "tagPhotos": "SELECT tp.Id, tp.photo_url, tp.description, tp.uploaded_at FROM tag_photos tp WHERE tp.tag_id = {tagId} ORDER BY tp.Id",
       "jobDetails": "SELECT CustomerID, PMEmail, Address FROM job WHERE JobNo = {jobNo}",
-      "jobs": "select *, CONCAT(`JobNo`, ' : ',`JobName`) as CJobName from job where CustomerName !='' AND CustomerName is NOT NULL AND Division in ({divisions}) order by Address ASC"
+      "jobs": "select *, CONCAT(`JobNo`, ' : ',`JobName`) as CJobName from job where CustomerName !='' AND CustomerName is NOT NULL order by Address ASC"
     },
     "writes": {
       "comment": "POST {tablePath} as form fields. With Id: update that row. Without Id: insert (lines also send tag_id). Field lists come from requests captured from the existing app, including the full new-tag save (lines first, then the tag).",

@@ -1,13 +1,15 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconBack, IconClose, IconMenu } from '../components/icons';
 import { MenuDrawer } from '../components/MenuDrawer';
+import { UnsavedChangesDialog } from '../components/UnsavedChangesDialog';
 import { AlertDialog, Spinner, useToast } from '../components/ui';
 import { useLayout } from '../hooks/useLayout';
 import { useTagEditor } from '../hooks/useTagEditor';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { TAB_KEYS, tagPath } from '../routes/router';
 import { WritesDisabledError } from '../lib/apexHttp';
+import { newTagSession, setOpenTag } from '../lib/openTag';
 import { NEW_TAG_ID, isEditable } from '../services/tagModel';
 import { saveProblems, tabForProblem } from '../services/validation';
 import { useTagList } from '../state/TagListContext';
@@ -25,10 +27,10 @@ const TABS = [
   { key: 'sign', label: 'Sign', Component: SignTab },
 ];
 
-/** Remount per tag so editor state never leaks between tags. */
+/** Remount per tag so editor state never leaks between tags; each "Add Tag" also starts a fresh new tag. */
 export function TagDetailPage() {
   const { id = '' } = useParams();
-  return <TagDetail key={id} id={id} />;
+  return <TagDetail key={id === NEW_TAG_ID ? `${id}:${newTagSession()}` : id} id={id} />;
 }
 
 function TagDetail({ id }) {
@@ -42,7 +44,7 @@ function TagDetail({ id }) {
   const navigate = useNavigate();
   const toast = useToast();
 
-  useUnsavedChangesGuard(editor.dirtyRef, `/tags/${encodeURIComponent(id)}/`, editor.discard);
+  const guard = useUnsavedChangesGuard(editor.dirtyRef, `/tags/${encodeURIComponent(id)}/`);
 
   const goTo = useCallback((t, s) => navigate(tagPath(id, t, s)), [id, navigate]);
 
@@ -72,6 +74,16 @@ function TagDetail({ id }) {
       return null;
     }
   }, [editor, toast, refresh, follow, navigate, id]);
+
+  // Lets the list's "Add Tag" ask about this tag's unsaved changes first.
+  const latest = useRef({});
+  latest.current = { save, discard: editor.discard, label: editor.form?.id === NEW_TAG_ID || !editor.form?.tagNumber ? 'This new tag' : `Tag ${editor.form.tagNumber}` };
+  useEffect(() => setOpenTag({
+    dirtyRef: editor.dirtyRef,
+    get label() { return latest.current.label; },
+    save: async () => !!(await latest.current.save({ follow: false })),
+    discard: () => latest.current.discard(),
+  }), [editor.dirtyRef]);
 
   if (!TAB_KEYS.includes(tab)) return <Navigate to={tagPath(id)} replace />;
   if (editor.loading || (!editor.form && !editor.error)) {
@@ -133,6 +145,25 @@ function TagDetail({ id }) {
 
       <Component {...props} />
       <MenuDrawer open={menu} onClose={() => setMenu(false)} />
+      {guard.leaving && (
+        <UnsavedChangesDialog
+          label={latest.current.label}
+          action="leave"
+          onCancel={guard.stay}
+          onDiscard={() => {
+            editor.discard();
+            guard.stay();
+            navigate(guard.leaving);
+          }}
+          onSave={async () => {
+            const to = guard.leaving;
+            if (!(await save({ follow: false }))) return false;
+            guard.stay();
+            navigate(to);
+            return true;
+          }}
+        />
+      )}
       {warning && (
         <AlertDialog
           text={warning}

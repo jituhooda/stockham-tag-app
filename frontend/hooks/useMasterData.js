@@ -22,12 +22,12 @@ export const preloadMasterData = (kind) => load(kind, apexApi.master[kind]).catc
 
 /**
  * Reference list from eMachine: employees, materials, equipment, expenses,
- * trades, jobs (pass divisions) or approvers (pass a customer id).
+ * trades, jobs or approvers (pass a customer id).
  */
 export function useMasterData(kind, arg) {
-  const key = kind === 'jobs' ? `jobs:${(arg || []).join('|')}` : kind === 'approvers' ? `approvers:${arg}` : kind;
+  const key = kind === 'approvers' ? `approvers:${arg}` : kind;
   const [state, setState] = useState(() => ({ data: [], loading: true, error: '' }));
-  const fetcher = kind === 'jobs' ? () => apexApi.master.jobs(arg) : kind === 'approvers' ? () => apexApi.master.approvers(arg) : apexApi.master[kind];
+  const fetcher = kind === 'approvers' ? () => apexApi.master.approvers(arg) : apexApi.master[kind];
 
   /** Drop the cached list and read it again from eMachine (after adding an item). Resolves to the new list. */
   const reload = useCallback(async () => {

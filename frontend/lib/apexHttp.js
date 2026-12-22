@@ -5,6 +5,8 @@
  * Both send `Authorization: Bearer <token>`.
  */
 import { apexConfig } from './apexConfig';
+import { getAdminSettings } from './adminSettings';
+import { log, urlForLog } from './logger';
 import { storage } from './storage';
 
 const cfg = apexConfig.emachine;
@@ -92,22 +94,34 @@ async function send(url, init, signal, { timeoutMs = cfg.timeoutMs } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(new DOMException('timeout', 'TimeoutError')), timeoutMs);
   signal?.addEventListener('abort', () => ctrl.abort(signal.reason), { once: true });
+  const started = Date.now();
+  const { query: queryName, table, ...fetchInit } = init;
+  const details = { method: fetchInit.method || 'GET', url: urlForLog(url), ...(queryName ? { query: queryName } : {}), ...(table ? { table } : {}) };
   let res;
   try {
-    res = await fetch(url, { ...init, headers, signal: ctrl.signal });
+    res = await fetch(url, { ...fetchInit, headers, signal: ctrl.signal });
   } catch (e) {
     if (signal?.aborted) throw e;
-    throw new ApiError(ctrl.signal.reason?.name === 'TimeoutError'
+    const timedOut = ctrl.signal.reason?.name === 'TimeoutError';
+    log.error('emachine', timedOut ? 'eMachine timed out' : 'Can’t reach eMachine', { ...details, ms: Date.now() - started });
+    throw new ApiError(timedOut
       ? 'eMachine took too long to respond'
       : 'Can’t reach eMachine. Check your connection.');
   } finally {
     clearTimeout(timer);
   }
+  details.status = res.status;
+  details.ms = Date.now() - started;
   if (res.status === 401 || res.status === 403) {
+    log.warn('emachine', 'eMachine rejected the access token', details);
     listeners.forEach((fn) => fn());
     throw new ApiError('eMachine rejected the access token. Sign in again.', { status: res.status });
   }
-  if (!res.ok) throw new ApiError(`eMachine returned an error (${res.status})`, { status: res.status });
+  if (!res.ok) {
+    log.error('emachine', `eMachine returned an error (${res.status})`, details);
+    throw new ApiError(`eMachine returned an error (${res.status})`, { status: res.status });
+  }
+  if (getAdminSettings().logging.logRequests) log.info('emachine', `${details.method} ${details.query || details.url.split('/').pop()}`, details);
   const text = await res.text();
   if (!text) return null;
   try {
@@ -129,7 +143,7 @@ export function sql(name, params = {}) {
 
 export async function query(name, params, signal) {
   const url = `${cfg.baseUrl}${cfg.queryPath}?query=${encodeURIComponent(encodeQuery(sql(name, params)))}`;
-  const body = await send(url, { method: 'GET' }, signal);
+  const body = await send(url, { method: 'GET', query: name }, signal);
   if (typeof body === 'string') throw new ApiError('eMachine returned an unexpected response');
   return extractRows(body);
 }
@@ -151,12 +165,14 @@ export async function runWrites(requests) {
   if (!requests.length) return [];
   if (!cfg.writesEnabled) {
     console.info('[read-only] eMachine writes that would have been sent:', requests);
+    log.warn('emachine', 'Save blocked: writes are turned off', { tables: requests.map((r) => r.table) });
     throw new WritesDisabledError(requests);
   }
   const results = [];
   for (const r of requests) {
     results.push(await send(r.url, {
       method: 'POST',
+      table: r.table,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: r.body,
     }));
@@ -174,9 +190,11 @@ export async function runDelete(table, id) {
   const url = `${cfg.baseUrl}${cfg.queryPath}?query=${encodeURIComponent(encodeQuery(statement).replace(/=+$/, ''))}`;
   if (!cfg.writesEnabled) {
     console.info('[read-only] eMachine delete that would have been sent:', url, statement);
+    log.warn('emachine', 'Delete blocked: writes are turned off', { table });
     throw new WritesDisabledError([{ method: 'GET', url, table, statement }]);
   }
-  await send(url, { method: 'GET' });
+  await send(url, { method: 'GET', table });
+  log.info('emachine', `Deleted a row from ${table}`, { table, id });
 }
 
 /**

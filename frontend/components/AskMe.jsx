@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { toSafeHtml } from '../lib/askHtml.js';
 import { askQuestion } from '../lib/askApi.js';
-
-const STARTERS = [
-  'How many tags have used the most employees?',
-  'Which are the top most expensive tags in 2026?',
-  'What materials cost the most?',
-];
+import { useAdminSettings } from '../lib/adminSettings.js';
 
 export function AskMe() {
+  const { askMe: settings } = useAdminSettings();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -35,6 +31,8 @@ export function AskMe() {
     }
   }
 
+  if (!settings.enabled) return null;
+
   if (!open) {
     return (
       <button className="ask-fab" aria-label="Ask Me" onClick={() => setOpen(true)}>
@@ -53,8 +51,8 @@ export function AskMe() {
       <div className="ask-panel__msgs">
         {!messages.length && (
           <>
-            <div className="ask-msg ask-msg--bot">Hi! Ask me about tags, costs, materials, labor and equipment.</div>
-            {STARTERS.map((s) => <button key={s} className="ask-chip" onClick={() => send(s)}>{s}</button>)}
+            <div className="ask-msg ask-msg--bot">{settings.greeting}</div>
+            {settings.starters.map((s) => <button key={s} className="ask-chip" onClick={() => send(s)}>{s}</button>)}
           </>
         )}
         {messages.map((m, i) => (

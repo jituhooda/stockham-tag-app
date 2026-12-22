@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import sample from './fixtures-signed-doc.json';
 import { apexApi } from '../lib/apexApi';
 import { apexConfig } from '../lib/apexConfig';
-import { buildCostItems, buildSignedDocBody, pngBase64, postSignedDoc, recallSignedDoc, rememberSignedDoc, signedDocLinks, signedDocProblems, rateTable, budgetName, tradeNameTable, summaryAmounts } from '../lib/signedDoc';
+import { buildCostItems, buildSignedDocBody, pngBase64, postSignedDoc, recallSignedDoc, rememberSignedDoc, signedDocLinks, signedDocProblems, rateTable, budgetName, tradeNameTable } from '../lib/signedDoc';
 
 const json = (b, status = 200) => new Response(JSON.stringify(b), { status });
 const sqlOf = (url) => { const q = decodeURIComponent(new URL(url, 'http://x').searchParams.get('query')).replace(/=+$/, ''); return atob(q + '='.repeat((4 - (q.length % 4)) % 4)); };
@@ -193,25 +193,6 @@ it('cost items: quantities are numbers, and a missing labor rate stops the submi
   expect(buildCostItems(costRows, false, rates, { 93: 'Drywall' })[2]).toEqual({ code: '931', name: 'Drywall Doubletime (Labor)', quantity: 4, estimated: 1054.04, budget_name: 'Drywall-Labor' });
   expect(() => buildCostItems(costRows, false, rateTable([{ LaborType: 'NC_REG', Amount: '1' }]))).toThrow(/labor rate NC_\w+ is missing/);
   expect(buildCostItems([costRows[0]], false, {})).toHaveLength(1); // no labor rows: no rate needed
-});
-
-it('summarizes current labor and expenses using the submission rates, including premium-only hours', () => {
-  const form = {
-    labor: [
-      { tradeId: '1', regular: '4', overtime: '3', doubleTime: '3' },
-      { tradeId: '1', regular: '1', overtime: '', doubleTime: '' },
-    ],
-    expenses: [{ amount: '44.50' }, { amount: '5.50' }],
-    isPremium: false,
-  };
-  expect(summaryAmounts(form, rates)).toEqual({ labor: 2181.27, expenses: 50, total: 2231.27 });
-  expect(summaryAmounts({ ...form, isPremium: true }, rates)).toEqual({ labor: 496.62, expenses: 50, total: 546.62 });
-  expect(summaryAmounts({ ...form, labor: [] }, {})).toEqual({ labor: 0, expenses: 50, total: 50 });
-});
-
-it('does not estimate labor with missing or empty rates', () => {
-  const form = { labor: [{ regular: '1' }], expenses: [], isPremium: false };
-  expect(() => summaryAmounts(form, rateTable([{ LaborType: 'NC_REG', Amount: null }]))).toThrow(/labor rate NC_REG is missing/);
 });
 
 it('the request carries is_premium and cost_items when they were worked out, and is unchanged otherwise', () => {

@@ -1,5 +1,6 @@
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import { AppShell, EmptyDetail } from '../layouts/AppShell';
+import { AdminPage } from '../pages/AdminPage';
 import { TagDetailPage } from '../pages/TagDetailPage';
 
 export const TAB_KEYS = ['details', 'cost', 'files', 'issues', 'sign'];
@@ -14,5 +15,6 @@ export const router = createBrowserRouter([
       { path: 'tags/:id/:tab/:sub?', element: <TagDetailPage /> },
     ],
   },
+  { path: 'admin/:section?', element: <AdminPage /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);

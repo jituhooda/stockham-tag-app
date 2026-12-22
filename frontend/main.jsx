@@ -3,9 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './assets/styles.css';
 import { captureInstallPrompt } from './lib/installPrompt';
+import { captureGlobalErrors } from './lib/logger';
 import { completeLogin, hasLoginResponse } from './lib/keycloak';
 import { openInChromeOnAndroid } from './lib/openInChrome';
 import { consumeUrlToken } from './lib/urlToken';
+
+captureGlobalErrors();
 
 // Android: prefer Chrome. Must run before consumeUrlToken, which removes the #token= this checks for.
 openInChromeOnAndroid();

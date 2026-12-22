@@ -17,6 +17,7 @@ it('sends the question through the same-origin integration proxy and accepts a p
         method: 'POST',
         json_body: { question: 'A question?' },
       }),
+      signal: expect.any(AbortSignal),
     },
   );
 });

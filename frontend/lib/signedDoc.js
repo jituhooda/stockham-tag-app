@@ -4,6 +4,7 @@
  */
 import { apexConfig } from './apexConfig';
 import { ApiError, WritesDisabledError } from './apexHttp';
+import { log } from './logger';
 
 const str = (v) => (v == null ? '' : String(v));
 
@@ -69,25 +70,6 @@ export function buildCostItems(rows, isPremium, rates, trades = {}) {
       budget_name: budgetName(str(r.code), trades),
     };
   });
-}
-
-/** Estimate from the current editor state, including unsaved lines. */
-export function summaryAmounts(tag, rates) {
-  const grouped = new Map();
-  for (const line of tag.labor) {
-    for (const [field, label] of [['regular', 'Regular'], ['overtime', 'Overtime'], ['doubleTime', 'Doubletime']]) {
-      if (tag.isPremium && field === 'regular') continue;
-      const quantity = Number(line[field]) || 0;
-      if (!quantity) continue;
-      const key = `${line.tradeId || line.trade}:${field}`;
-      const row = grouped.get(key) || { name: `${label} (Labor)`, quantity: 0 };
-      row.quantity += quantity;
-      grouped.set(key, row);
-    }
-  }
-  const labor = buildCostItems([...grouped.values()], tag.isPremium, rates).reduce((sum, item) => sum + item.estimated, 0);
-  const expenses = tag.expenses.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
-  return { labor, expenses, total: labor + expenses };
 }
 
 const rows = (list, fields) => (list || []).map((r) => Object.fromEntries(fields.map((f) => [f, str(r[f])])));
@@ -183,8 +165,10 @@ export async function postSignedDoc(body, userEmail, signal) {
   const url = 'unsign_reason' in body ? cfg.sendUrl : cfg.url;
   if (!apexConfig.emachine.writesEnabled) {
     console.info('[read-only] signed-document request that would have been sent:', url, { ...body, ...('signature_image_b64' in body ? { signature_image_b64: `(${body.signature_image_b64.length} chars)` } : {}) });
+    log.warn('submit', 'Submit blocked: writes are turned off', { tag: body.tag_num });
     throw new WritesDisabledError([{ method: 'POST', url, table: 'signed-document' }]);
   }
+  const started = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(new DOMException('timeout', 'TimeoutError')), cfg.timeoutMs);
   signal?.addEventListener('abort', () => ctrl.abort(signal.reason), { once: true });
@@ -198,6 +182,7 @@ export async function postSignedDoc(body, userEmail, signal) {
     });
   } catch (e) {
     if (signal?.aborted) throw e;
+    log.error('submit', 'Signed-document service unreachable or timed out', { tag: body.tag_num, ms: Date.now() - started });
     throw new ApiError(ctrl.signal.reason?.name === 'TimeoutError'
       ? 'The signed document is taking too long. Check the tag before trying again.'
       : 'Can’t reach the signed-document service. Check your connection.');
@@ -209,7 +194,9 @@ export async function postSignedDoc(body, userEmail, signal) {
   try { reply = text ? JSON.parse(text) : null; } catch { /* plain text */ }
   if (!res.ok) {
     const detail = typeof reply === 'string' ? reply : reply?.message || reply?.error || reply?.detail;
+    log.error('submit', `Signed document failed (${res.status})`, { tag: body.tag_num, status: res.status, detail: detail ? String(detail).slice(0, 300) : undefined });
     throw new ApiError(`The signed document couldn’t be created (${res.status})${detail ? `: ${String(detail).slice(0, 160)}` : ''}`, { status: res.status });
   }
+  log.info('submit', 'unsign_reason' in body ? 'Sent for signature' : 'Signed document submitted', { tag: body.tag_num, job: body.job_num, ms: Date.now() - started });
   return reply;
 }

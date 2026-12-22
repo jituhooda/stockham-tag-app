@@ -22,6 +22,20 @@ integration targets. `npm run dev` / `preview` provide a local stand-in that acc
 only `askMe.path` and forwards it to `askMe.devTarget` + `askMe.devPath`. The
 Docker/nginx image has no such proxy.
 
+## Admin page (`/admin`)
+
+Open it from the menu (**Admin: logs and settings**) or at `/admin`.
+
+- **Logs**: Info / Warning / Error entries, newest first, with filters by level and source, text search, export (JSON) and clear.
+  Entries cover eMachine requests and failures, Ask Me, Submit, Autodesk Forma, sign-in/out and uncaught browser errors.
+  Keys such as `token`, `authorization` and `signature` are stored as `[hidden]`; query strings (base64 SQL) are not logged.
+- **Settings**: Ask Me (show/hide, AI model, temperature, timeout, greeting, suggested questions), logging (entries to keep,
+  log successful requests), and read-only app config.
+
+There is no backend: logs and settings are stored in this browser's `localStorage` only (`stockham.logs.v1`,
+`stockham.admin.v1`). The Ask Me model and temperature are sent as Flowise `overrideConfig` (`modelName`, `temperature`);
+they only take effect if the chatflow allows overriding those values. The page is not access-restricted beyond sign-in.
+
 ## Build-time variables (`frontend/.env.local`, Docker build args)
 
 | Variable | Default | |

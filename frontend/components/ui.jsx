@@ -49,12 +49,18 @@ export const SubmitButton = ({ onClick, disabled, busy, progress, label = 'Submi
 
 const MAX_RESULTS = 200;
 
+/**
+ * Searchable dropdown. Search always covers every option; only `pageSize` rows are drawn at first and
+ * the next batch is added when the list is scrolled to the bottom.
+ */
 export function SearchSelect({
   value, options, onChange, placeholder = 'Select…', searchIcon, loading, allowCustom, ariaLabel, className, disabled,
+  pageSize = MAX_RESULTS,
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const [shown, setShown] = useState(pageSize);
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
   const listId = useId();
@@ -64,14 +70,19 @@ export function SearchSelect({
     const list = q
       ? options.filter((o) => o.label.toLowerCase().includes(q) || o.sub?.toLowerCase().includes(q))
       : options;
-    return list.slice(0, MAX_RESULTS);
-  }, [options, query]);
+    return { total: list.length, rows: list.slice(0, shown) };
+  }, [options, query, shown]);
+
+  const onListScroll = (e) => {
+    const el = e.currentTarget;
+    if (filtered.total > shown && el.scrollTop + el.clientHeight >= el.scrollHeight - 40) setShown((n) => n + pageSize);
+  };
 
   const custom =
     allowCustom && query.trim() && !options.some((o) => o.label.toLowerCase() === query.trim().toLowerCase())
       ? { value: query.trim(), label: query.trim() }
       : null;
-  const items = custom ? [...filtered, { ...custom, custom: true }] : filtered;
+  const items = custom ? [...filtered.rows, { ...custom, custom: true }] : filtered.rows;
 
   useEffect(() => {
     if (!open) return;
@@ -82,7 +93,10 @@ export function SearchSelect({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [open]);
 
-  useEffect(() => setActive(0), [query]);
+  useEffect(() => {
+    setActive(0);
+    setShown(pageSize);
+  }, [query, open, pageSize]);
 
   const choose = (o, e) => {
     // Inside a <label>, the click would be forwarded to the input, refocusing it and reopening the list.
@@ -98,6 +112,7 @@ export function SearchSelect({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
+      if (active + 1 >= items.length - 1 && filtered.total > shown) setShown((n) => n + pageSize);
       setActive((a) => Math.min(a + 1, items.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
@@ -138,7 +153,7 @@ export function SearchSelect({
         <IconChevronDown className="combo__chev" size={18} />
       </div>
       {open && (
-        <ul className="combo__list" id={listId} role="listbox">
+        <ul className="combo__list" id={listId} role="listbox" onScroll={onListScroll}>
           {loading && !options.length && <li className="combo__empty">Loading…</li>}
           {!loading && !items.length && <li className="combo__empty">No matches</li>}
           {items.map((o, i) => (
@@ -174,7 +189,7 @@ export function Overlay({ children }) {
 /* ---------------------------------------------------------------- Confirm */
 
 /** Centered yes/no question with ✗ and ✓ (Esc cancels). `onConfirm` may be async; the dialog waits for it. */
-export function ConfirmDialog({ text, onCancel, onConfirm }) {
+export function ConfirmDialog({ text, onCancel, onConfirm, yesLabel = 'Yes, delete', busyLabel = 'Deleting' }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && !busy && onCancel();
@@ -196,8 +211,8 @@ export function ConfirmDialog({ text, onCancel, onConfirm }) {
         <p className="dialog__text">{text}</p>
         <div className="dialog__actions">
           <button className="dialog__btn dialog__btn--no" aria-label="No" disabled={busy} onClick={onCancel}><IconClose size={36} /></button>
-          <button className="dialog__btn dialog__btn--yes" aria-label="Yes, delete" disabled={busy} onClick={yes}>
-            {busy ? <span className="dialog__spinner" role="status" aria-label="Deleting" /> : <IconCheck size={36} />}
+          <button className="dialog__btn dialog__btn--yes" aria-label={yesLabel} disabled={busy} onClick={yes}>
+            {busy ? <span className="dialog__spinner" role="status" aria-label={busyLabel} /> : <IconCheck size={36} />}
           </button>
         </div>
       </div>

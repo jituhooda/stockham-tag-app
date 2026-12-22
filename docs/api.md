@@ -15,7 +15,7 @@ the existing eMachine Tags app.
 | `tag` | One tag's header by `Id` |
 | `tagLabor`, `tagMaterials`, `tagEquipment`, `tagExpenses` | A tag's cost lines (with master descriptions) |
 | `employees`, `trades`, `materials`, `equipment`, `expenses` | Pickers |
-| `division`, `jobs` | Your division, and that division's jobs |
+| `division`, `jobs` | Your division, and every division's jobs (yours listed first; a job from another division asks Yes/No before creating a tag) |
 | `jobDetails` | A job's customer id, PM email and address (when a tag is started) |
 
 Parameters are inserted safely: ids must be integers, text is quoted and escaped.
@@ -27,7 +27,7 @@ Tapping ✓ in the Add Tag dialog runs `jobDetails`, `trades` and then:
 `GET https://developer.api.autodesk.com/construction/admin/v1/accounts/{accountId}/projects?filter[jobNumber]=<job no>`
 with `Authorization: Bearer <Forma token>` (called straight from the browser; Autodesk allows it).
 The tag form opens either way. If `results` is empty the new tag page shows a warning,
-"Could not find project <job no> in Autodesk Forma. Contact the Office.", and OK leaves the user there to
+"Could not find project <job no> in Autodesk Forma. Please contact the office.", and OK leaves the user there to
 create the tag. A rejected or missing token or a network failure shows its own message in the same way. Settings: `forma` in
 `config/integrations.config.json`.
 

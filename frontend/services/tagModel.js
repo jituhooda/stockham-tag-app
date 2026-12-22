@@ -39,6 +39,23 @@ export const divisionLabel = (division, taper) =>
   String(division || '').split(/'\s*,\s*'/).map((d) => d.trim()).filter(Boolean)
     .map((d) => (taper && d.toUpperCase() === 'DW' ? 'Taper' : d)).join(', ');
 
+/**
+ * The division codes in a user's Division value: "DW','NONE", "DW,NONE" or ["DW, ACT"] give ["DW"] / ["DW", "ACT"].
+ * NONE is a placeholder, not a division.
+ */
+export const divisionCodes = (divisions) =>
+  [...new Set([].concat(divisions || []).flatMap((v) => String(v || '').toUpperCase().split(/[^A-Z0-9]+/)))]
+    .filter((d) => d && d !== 'NONE');
+
+/**
+ * Whether a job belongs to one of the user's divisions. A job's Division can hold more than the
+ * code (e.g. "DFH','ACT"), so it matches when it contains any of the user's codes, ignoring case.
+ */
+export function jobInDivisions(jobDivision, divisions) {
+  const d = String(jobDivision || '').toUpperCase();
+  return divisionCodes(divisions).some((code) => d.includes(code));
+}
+
 export const emptyLabor = () => ({ key: lineKey(), id: '', employeeId: '', employeeName: '', tradeId: '', trade: '', regular: '', overtime: '', doubleTime: '' });
 export const emptyMaterial = () => ({ key: lineKey(), id: '', materialId: '', description: '', qty: '', length: '' });
 export const emptyEquipment = () => ({ key: lineKey(), id: '', equipmentId: '', description: '', qty: '' });

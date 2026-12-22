@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../state/AppContext';
 import { isMobile } from '../lib/platform';
 import { IconClose, IconUser } from './icons';
@@ -37,6 +38,10 @@ export function MenuDrawer({ open, onClose }) {
           <strong className="drawer__user">{user.name}</strong>
           {user.email && <span className="drawer__email">{user.email}</span>}
           <button className="drawer__logout" onClick={logout}>Logout</button>
+        </section>
+
+        <section className="drawer__section" aria-label="Admin">
+          <Link className="drawer__link" to="/admin" onClick={onClose}>Admin: logs and settings</Link>
         </section>
 
         <footer className="drawer__foot muted small">

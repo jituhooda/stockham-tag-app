@@ -312,10 +312,9 @@ export const apexApi = {
     materials: async () => unique((await query('materials')).map(masterItem)),
     equipment: async () => unique((await query('equipment')).map(masterItem)),
     expenses: async () => unique((await query('expenses')).map(masterItem)),
-    laborRates: async () => rateTable(await query('laborRates')),
-    jobs: async (divisions) => {
-      const list = (divisions?.length ? divisions : apexConfig.app.defaultDivisions).slice(0, 20);
-      return (await query('jobs', { divisions: list.map(sqlString).join(',') })).map((r) => ({
+    // Every division's jobs, for every user.
+    jobs: async () =>
+      (await query('jobs')).map((r) => ({
         jobNo: text(r, 'JobNo'),
         jobName: text(r, 'JobName'),
         label: text(r, 'CJobName') || `${text(r, 'JobNo')} : ${text(r, 'JobName')}`,
@@ -323,8 +322,8 @@ export const apexApi = {
         customerName: text(r, 'CustomerName'),
         address: text(r, 'Address', 'JobAddress'),
         pmEmail: text(r, 'PMEmail', 'PM_Email', 'ProjectManagerEmail'),
-      }));
-    },
+        division: text(r, 'Division'),
+      })),
     /**
      * Add a new item to the material list (the "+" next to Description). `costCodeId` is the chosen Type,
      * a trade's Id. Resolves to eMachine's new Id when the response has one, else null (reload the list to find it).

@@ -10,6 +10,7 @@
  */
 import { apexConfig } from './apexConfig';
 import { ApiError } from './apexHttp';
+import { log, urlForLog } from './logger';
 
 const cfg = apexConfig.forma;
 const EXPIRY_MARGIN_S = 60;
@@ -24,6 +25,7 @@ async function fetchToken() {
   try {
     res = await fetch(cfg.tokenUrl, { headers: { Accept: 'application/json' }, signal: timeout() });
   } catch {
+    log.error('forma', 'Autodesk token service unreachable');
     throw new ApiError('Can’t get an Autodesk token. Check your connection.');
   }
   if (!res.ok) throw new ApiError(`The Autodesk token service returned an error (${res.status})`, { status: res.status });
@@ -66,9 +68,13 @@ async function formaGet(url, signal) {
     res = await attempt(await getFormaToken({ force: true }));
   }
   if (res.status === 401 || res.status === 403) {
-    throw new ApiError('Autodesk Forma rejected the token. Contact the Office.', { status: res.status });
+    log.error('forma', 'Autodesk Forma rejected the token', { url: urlForLog(url), status: res.status });
+    throw new ApiError('Autodesk Forma rejected the token. Please contact the office.', { status: res.status });
   }
-  if (!res.ok) throw new ApiError(`Autodesk Forma returned an error (${res.status})`, { status: res.status });
+  if (!res.ok) {
+    log.error('forma', `Autodesk Forma returned an error (${res.status})`, { url: urlForLog(url), status: res.status });
+    throw new ApiError(`Autodesk Forma returned an error (${res.status})`, { status: res.status });
+  }
   try {
     return await res.json();
   } catch {

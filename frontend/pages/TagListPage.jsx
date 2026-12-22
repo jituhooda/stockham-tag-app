@@ -3,7 +3,9 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { IconAlert, IconBox, IconCalendar, IconChevronRight, IconDollar, IconMenu, IconPlus, IconUsers, IconWrench } from '../components/icons';
 import { MenuDrawer } from '../components/MenuDrawer';
 import { NewTagDialog } from '../components/NewTagDialog';
+import { UnsavedChangesDialog } from '../components/UnsavedChangesDialog';
 import { Banner, Logo, StatusPill } from '../components/ui';
+import { openTagWithChanges, startNewTag } from '../lib/openTag';
 import { tagPath } from '../routes/router';
 import { NEW_TAG_ID } from '../services/tagModel';
 import { useApp } from '../state/AppContext';
@@ -18,6 +20,7 @@ export function TagListPage() {
   const [status, setStatus] = useState('All');
   const [menu, setMenu] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [unsaved, setUnsaved] = useState(null);
   const navigate = useNavigate();
 
   const statuses = useMemo(() => [...new Set([...BASE_STATUSES, ...items.map((t) => t.status).filter(Boolean)])], [items]);
@@ -51,7 +54,14 @@ export function TagListPage() {
             {statuses.map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
-        <button className="add-tag" onClick={() => setAdding(true)}>
+        <button
+          className="add-tag"
+          onClick={() => {
+            const open = openTagWithChanges();
+            if (open) setUnsaved(open);
+            else setAdding(true);
+          }}
+        >
           <IconPlus size={22} /> Add Tag
         </button>
       </header>
@@ -72,11 +82,30 @@ export function TagListPage() {
       </div>
 
       <MenuDrawer open={menu} onClose={() => setMenu(false)} />
+      {unsaved && (
+        <UnsavedChangesDialog
+          label={unsaved.label}
+          action="create a new tag"
+          onCancel={() => setUnsaved(null)}
+          onDiscard={() => {
+            unsaved.discard();
+            setUnsaved(null);
+            setAdding(true);
+          }}
+          onSave={async () => {
+            if (!(await unsaved.save())) return false;
+            setUnsaved(null);
+            setAdding(true);
+            return true;
+          }}
+        />
+      )}
       {adding && (
         <NewTagDialog
           onCancel={() => setAdding(false)}
           onConfirm={(job, warning) => {
             setAdding(false);
+            startNewTag();
             navigate(tagPath(NEW_TAG_ID), { state: { job: { ...job, createdBy: settings.employeeName || user.name }, warning } });
           }}
         />

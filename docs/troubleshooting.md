@@ -8,6 +8,6 @@
 | Save says "Read-only mode" | `VITE_EMACHINE_WRITES` isn't `true` in this build | rebuild with it on (after testing) |
 | "Removing saved lines isn’t connected" | eMachine delete API not wired yet | reload the tag to undo; remove the line in eMachine |
 | Blank fields | eMachine column differs from the configured query | adjust the query in `config/integrations.config.json` |
-| No jobs in the Job picker | division not found | menu → **Show jobs for** → pick the employee |
+| No jobs in the Job picker | jobs query failed or returned no rows | check /admin/logs for the `jobs` request |
 | Trade list empty | the `trades` query (table `trade`) differs in your eMachine | adjust `queries.trades` |
 | `validate-export.sh` reports "changed" | files edited after the last hash update | intended? run `--update-hashes` |
