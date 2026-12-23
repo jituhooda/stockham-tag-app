@@ -2,7 +2,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { IconBack, IconTrash } from '../components/icons';
 import { ConfirmDialog, cx, useToast } from '../components/ui';
-import { ASK_MODELS, DEFAULT_SETTINGS, resetAdminSettings, saveAdminSettings, useAdminSettings } from '../lib/adminSettings';
+import { ASK_MODELS, DEFAULT_SETTINGS, askMeAllowed, resetAdminSettings, saveAdminSettings, useAdminSettings } from '../lib/adminSettings';
 import { clearLogs, getLogs, subscribeLogs } from '../lib/logger';
 import { useApp } from '../state/AppContext';
 
@@ -187,7 +187,10 @@ export function SettingsSection() {
     <form className="admin__settings" onSubmit={save} aria-label="Settings">
       <fieldset className="form-card">
         <legend>Ask Me</legend>
-        <label className="check"><input type="checkbox" checked={form.askMe.enabled} onChange={(e) => setAsk('enabled', e.target.checked)} /> Show the Ask Me assistant</label>
+        <label className="check"><input type="checkbox" checked={askMeAllowed && form.askMe.enabled} disabled={!askMeAllowed} onChange={(e) => setAsk('enabled', e.target.checked)} /> Show the Ask Me assistant (this browser)</label>
+        <p className="muted small">{askMeAllowed
+          ? 'Ask Me is turned on for all devices in the app configuration. This checkbox only hides it in this browser.'
+          : 'Ask Me is turned off for all devices in the app configuration, so it can’t be shown here.'}</p>
 
         <label className="admin__field">
           <span>AI model</span>

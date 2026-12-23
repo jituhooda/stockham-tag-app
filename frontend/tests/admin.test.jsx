@@ -51,6 +51,13 @@ it('sends the chosen model and temperature to Ask Me only when set, and logs the
   expect(getLogs()[0]).toMatchObject({ level: 'error', message: 'Ask Me returned 500' });
 });
 
+it('takes the Ask Me default from the app-wide feature switch', async () => {
+  const { apexConfig } = await import('../lib/apexConfig');
+  const { askMeAllowed } = await import('../lib/adminSettings');
+  expect(askMeAllowed).toBe(apexConfig.features.askMe !== false);
+  expect(DEFAULT_SETTINGS.askMe.enabled).toBe(askMeAllowed);
+});
+
 const render = (path) => renderToStaticMarkup(
   <MemoryRouter initialEntries={[path]}><Routes><Route path="/admin/:section?" element={<AdminPage />} /></Routes></MemoryRouter>,
 );

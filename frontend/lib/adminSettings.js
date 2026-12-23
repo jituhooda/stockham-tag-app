@@ -2,6 +2,7 @@
  * Settings changed on /admin. Stored on this device only (there is no backend), layered over config/*.json.
  */
 import { useSyncExternalStore } from 'react';
+import { apexConfig } from './apexConfig';
 import { setMaxLogEntries } from './logger';
 import { storage } from './storage';
 
@@ -23,6 +24,9 @@ export const ASK_MODELS = [
   { value: 'gemini-1.5-flash', label: 'Google Gemini 1.5 Flash' },
 ];
 
+/** App-wide Ask Me switch from config/features.config.json (same on every device). false = hidden everywhere. */
+export const askMeAllowed = apexConfig.features?.askMe !== false;
+
 export const DEFAULT_STARTERS = [
   'How many tags have used the most employees?',
   'Which are the top most expensive tags in 2026?',
@@ -31,7 +35,7 @@ export const DEFAULT_STARTERS = [
 
 export const DEFAULT_SETTINGS = {
   askMe: {
-    enabled: true,
+    enabled: askMeAllowed,
     model: '',
     temperature: '',
     timeoutSeconds: 60,

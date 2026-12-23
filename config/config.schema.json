@@ -92,6 +92,10 @@
         "$schema": {
           "type": "string"
         },
+        "askMe": {
+          "type": "boolean",
+          "description": "App-wide Ask Me switch for every device. false hides it everywhere; true lets each browser show/hide it on /admin."
+        },
         "premiumTime": {
           "type": "boolean"
         },

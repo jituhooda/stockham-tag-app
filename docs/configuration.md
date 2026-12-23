@@ -8,7 +8,7 @@ Everything is bundled into the web app at build time.
 | --- | --- |
 | `app.config.json` | name, version (shown in the menu footer as "<companyName> Tag Mgmt · Version …"; bump it before each push), default divisions, editable statuses |
 | `branding.config.json` | company name, titles, colours |
-| `features.config.json` | switches; parts without a known eMachine API stay `false` |
+| `features.config.json` | switches; parts without a known eMachine API stay `false`. `askMe` is the app-wide Ask Me switch: `false` hides it on every device, `true` shows it by default (each browser may still hide it on `/admin`) |
 | `integrations.config.json` | eMachine paths, **all read queries**, and the fields each table write may send |
 
 Only flip a feature switch once its eMachine call is implemented and tested.
@@ -33,7 +33,8 @@ Open it from the menu (**Admin: logs and settings**) or at `/admin`.
   log successful requests), and read-only app config.
 
 There is no backend: logs and settings are stored in this browser's `localStorage` only (`stockham.logs.v1`,
-`stockham.admin.v1`). The Ask Me model and temperature are sent as Flowise `overrideConfig` (`modelName`, `temperature`);
+`stockham.admin.v1`). To show or hide Ask Me for everyone, set `askMe` in `config/features.config.json` and redeploy;
+the Admin checkbox only applies to the current browser. The Ask Me model and temperature are sent as Flowise `overrideConfig` (`modelName`, `temperature`);
 they only take effect if the chatflow allows overriding those values. The page is not access-restricted beyond sign-in.
 
 ## Build-time variables (`frontend/.env.local`, Docker build args)

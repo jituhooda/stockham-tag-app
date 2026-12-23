@@ -1,5 +1,6 @@
 {
   "$schema": "./config.schema.json#/definitions/features",
+  "askMe": true,
   "premiumTime": true,
   "sendForSignature": true,
   "submit": true

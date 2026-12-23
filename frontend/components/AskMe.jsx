@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toSafeHtml } from '../lib/askHtml.js';
 import { askQuestion } from '../lib/askApi.js';
-import { useAdminSettings } from '../lib/adminSettings.js';
+import { askMeAllowed, useAdminSettings } from '../lib/adminSettings.js';
 
 export function AskMe() {
   const { askMe: settings } = useAdminSettings();
@@ -31,7 +31,7 @@ export function AskMe() {
     }
   }
 
-  if (!settings.enabled) return null;
+  if (!askMeAllowed || !settings.enabled) return null;
 
   if (!open) {
     return (
