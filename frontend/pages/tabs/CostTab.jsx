@@ -7,6 +7,7 @@ import { apexApi } from '../../lib/apexApi';
 import { WritesDisabledError } from '../../lib/apexHttp';
 import { ActionBar, ConfirmDialog, SaveButton, SearchSelect, cx, useToast } from '../../components/ui';
 import { useMasterData } from '../../hooks/useMasterData';
+import { useApp } from '../../state/AppContext';
 import { tagPath } from '../../routes/router';
 import { emptyEquipment, emptyExpense, emptyLabor, emptyMaterial, divisionLabel, isOtherExpense, tradeForDivision } from '../../services/tagModel';
 
@@ -219,16 +220,16 @@ function LaborSection(props) {
 }
 
 /** Pick from the master list; eMachine stores the chosen row's Id. */
-function DescriptionPicker({ value, options, loading, readOnly, onChange, onAdd, addLabel }) {
+function DescriptionPicker({ value, options, loading, readOnly, onChange, onAdd, addLabel, ariaLabel = 'Description', placeholder = 'Search the list', disabled }) {
   const picker = (
     <SearchSelect
       value={value}
       options={options}
       loading={loading}
       searchIcon
-      disabled={readOnly}
-      ariaLabel="Description"
-      placeholder="Search the list"
+      disabled={readOnly || disabled}
+      ariaLabel={ariaLabel}
+      placeholder={placeholder}
       onChange={onChange}
     />
   );
@@ -277,36 +278,94 @@ function useAddMasterItem({ list, change, noun, apply, send }) {
 
 function MaterialSection(props) {
   const { readOnly } = props;
+  const { user } = useApp();
   const list = useMasterData('materials');
+  const categoryList = useMasterData('materialCategories');
   const { lines, add, change, remove, confirm } = useLines(props, 'materials', emptyMaterial);
-  const options = useOptions(list.data);
+  const categories = useOptions(categoryList.data);
+  const categoryName = (id) => categoryList.data.find((c) => c.id === String(id))?.label || '';
+  // Materials grouped by CategoryID, so each line only lists its category's items.
+  const byCategory = useMemo(() => {
+    const m = new Map();
+    for (const i of list.data) m.set(i.categoryId, [...(m.get(i.categoryId) || []), { value: String(i.id), label: i.label }]);
+    return m;
+  }, [list.data]);
   const { adding, setAdding, create } = useAddMasterItem({
-    list, change, noun: 'material', apply: (item) => ({ materialId: String(item.id), description: item.label }),
-    send: (input) => apexApi.master.createMaterial(input),
+    list, change, noun: 'material',
+    apply: (item) => ({ materialId: String(item.id), description: item.label, categoryId: item.categoryId || '', category: categoryName(item.categoryId) }),
+    send: async ({ newCategory, ...input }) => {
+      const categoryId = newCategory ? await categoryFor(newCategory) : input.categoryId;
+      return apexApi.master.createMaterial({ ...input, categoryId });
+    },
   });
+  const addCategory = useAddMasterItem({
+    list: categoryList, change, noun: 'category',
+    apply: (item) => ({ categoryId: String(item.id), category: item.label, materialId: '', description: '' }),
+    send: (input) => apexApi.master.createMaterialCategory({ ...input, user: user?.email || user?.name }),
+  });
+
+  /** A category typed in "Add New Material": use the existing one with that name (any case), else create it. */
+  const categoryFor = async (name) => {
+    const find = (items) => items.find((c) => c.label.toLowerCase() === name.toLowerCase());
+    const existing = find(categoryList.data);
+    if (existing) return existing.id;
+    let id;
+    try {
+      id = await apexApi.master.createMaterialCategory({ description: name, user: user?.email || user?.name });
+    } catch (e) {
+      if (e instanceof WritesDisabledError) throw new Error('Saving to eMachine is turned off, so the category was not added.');
+      throw e;
+    }
+    const fresh = await categoryList.reload();
+    const made = (id != null && fresh.find((c) => c.id === String(id))) || find(fresh);
+    if (!made) throw new Error('The category was added but could not be found. Refresh and try again.');
+    return made.id;
+  };
+
+  // A new category clears the material unless it is in that category.
+  const pickCategory = (l, o) => {
+    if (o.value === l.categoryId) return;
+    const keep = (byCategory.get(o.value) || []).some((m) => m.value === l.materialId);
+    change(l.key, { categoryId: o.value, category: o.label, ...(keep ? {} : { materialId: '', description: '' }) });
+  };
 
   return (
     <Section icon={<IconBox size={20} />} title="MATERIALS" addLabel="Add Material" readOnly={readOnly} empty={!lines.length}
       onAdd={add}>
-      {lines.map((l) => (
-        <div className="line-card" key={l.key}>
-          <div className="line-card__top">
-            <label className="field grow">
+      {lines.map((l) => {
+        const category = l.category || categoryName(l.categoryId);
+        return (
+          <div className="line-card" key={l.key}>
+            <div className="line-card__top">
+              <label className="field grow">
+                <span className="field-label">Category</span>
+                <DescriptionPicker value={category} options={categories} loading={categoryList.loading} readOnly={readOnly}
+                  ariaLabel="Category" placeholder="Choose a category"
+                  onChange={(o) => pickCategory(l, o)}
+                  onAdd={() => addCategory.setAdding(l)} addLabel="Add new category" />
+              </label>
+              <DeleteBtn hidden={readOnly} label="Remove material" onClick={() => remove(l.key)} />
+            </div>
+            <label className="field line-card__field">
               <span className="field-label">Description</span>
-              <DescriptionPicker value={l.description} options={options} loading={list.loading} readOnly={readOnly}
+              <DescriptionPicker value={l.description} options={byCategory.get(l.categoryId) || []} loading={list.loading} readOnly={readOnly}
+                disabled={!l.categoryId} placeholder={l.categoryId ? 'Search the list' : 'Choose a category first'}
                 onChange={(o) => change(l.key, { materialId: o.value, description: o.label })}
                 onAdd={() => setAdding(l)} addLabel="Add new material" />
             </label>
-            <DeleteBtn hidden={readOnly} label="Remove material" onClick={() => remove(l.key)} />
+            <div className="line-card__nums">
+              <NumField label="Qty" value={l.qty} readOnly={readOnly} step="1" onChange={(v) => change(l.key, { qty: v })} />
+              <TextField label="Length" value={l.length} readOnly={readOnly} placeholder={'e.g. 5\' 4" or 5.4 cm'} onChange={(v) => change(l.key, { length: v })} />
+            </div>
           </div>
-          <div className="line-card__nums">
-            <NumField label="Qty" value={l.qty} readOnly={readOnly} step="1" onChange={(v) => change(l.key, { qty: v })} />
-            <TextField label="Length" value={l.length} readOnly={readOnly} placeholder={'e.g. 5\' 4" or 5.4 cm'} onChange={(v) => change(l.key, { length: v })} />
-          </div>
-        </div>
-      ))}
+        );
+      })}
       {confirm}
-      {adding && <NewMaterialDialog onCancel={() => setAdding(null)} onCreate={create} />}
+      {adding && <NewMaterialDialog categoryId={adding.categoryId} onCancel={() => setAdding(null)} onCreate={create} />}
+      {addCategory.adding && (
+        <NewEquipmentDialog title="Add New Category" label="Category Name" placeholder="Enter Category Name" saveLabel="Save new category"
+          onCancel={() => addCategory.setAdding(null)} onCreate={addCategory.create} />
+      )}
     </Section>
   );
 }

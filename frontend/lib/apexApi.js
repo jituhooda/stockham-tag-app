@@ -59,6 +59,8 @@ export function headerFromRow(r) {
     pmEmail: text(r, 'PMEmail'),
     address: text(r, 'Address', 'JobAddress'),
     createdBy: text(r, 'CreatedById'),
+    sentTo: text(r, 'sent_to'),
+    noSignReason: text(r, 'NoSigReason'),
     lastModified: isoDate(pick(r, 'LastModifiedDate')),
   };
 }
@@ -80,6 +82,8 @@ export const materialFromRow = (r) => ({
   id: text(r, 'Id'),
   materialId: text(r, 'material_id'),
   description: text(r, 'description'),
+  categoryId: text(r, 'CategoryID'),
+  category: text(r, 'Category'),
   qty: plain(pick(r, 'qty')),
   length: text(r, 'length'), // free text: 5' 4", 5.4 cm
 });
@@ -152,11 +156,15 @@ export const approverFromRow = (r) => {
   };
 };
 
+/** tag_signature.role: how the approver signed. */
+export const SIGN_ROLES = { inPerson: 'Signed in person', send: 'Sent for signature' };
+
 /** A saved signature row (tag_signature). */
 export const signatureFromRow = (r) => ({
   id: text(r, 'Id'),
   name: text(r, 'name'),
   role: text(r, 'role'),
+  sent: text(r, 'role') === SIGN_ROLES.send,
   description: text(r, 'description'),
   signedAt: text(r, 'CreatedDate'),
   image: signatureSrc(text(r, 'signature')),
@@ -309,7 +317,8 @@ export const apexApi = {
         .sort((a, b) => a.name.localeCompare(b.name)),
     // Keeps eMachine's order (Framing, Drywall, Taping, ACT, DFH).
     trades: async () => dedupe((await query('trades')).map((r) => ({ id: text(r, 'Id'), label: text(r, 'TradeName') || labelOf(r) }))),
-    materials: async () => unique((await query('materials')).map(masterItem)),
+    materials: async () => unique((await query('materials')).map((r) => ({ ...masterItem(r), categoryId: text(r, 'CategoryID') }))),
+    materialCategories: async () => unique((await query('materialCategories')).map((r) => ({ id: text(r, 'Id'), label: text(r, 'Category') }))),
     equipment: async () => unique((await query('equipment')).map(masterItem)),
     expenses: async () => unique((await query('expenses')).map(masterItem)),
     // Every division's jobs, for every user.
@@ -326,13 +335,23 @@ export const apexApi = {
       })),
     /**
      * Add a new item to the material list (the "+" next to Description). `costCodeId` is the chosen Type,
-     * a trade's Id. Resolves to eMachine's new Id when the response has one, else null (reload the list to find it).
+     * a trade's Id; `categoryId` is the material category. Resolves to eMachine's new Id when the response has one,
+     * else null (reload the list to find it).
      */
-    createMaterial: async ({ description, costCodeId }) => {
+    createMaterial: async ({ description, costCodeId, categoryId }) => {
       const name = String(description || '').trim();
       if (!name) throw new ApiError('Enter a material name');
+      if (!categoryId) throw new ApiError('Choose a category');
       if (!costCodeId) throw new ApiError('Choose a type');
-      const [res] = await runWrites([writeRequest('materials_master', { description: name, CostCodeID: costCodeId })]);
+      const [res] = await runWrites([writeRequest('materials_master', { description: name, CostCodeID: costCodeId, CategoryID: categoryId })]);
+      return insertedId(res);
+    },
+    /** Add a material category (the "+" next to Category). Resolves to the new Id, or null if the response has none. */
+    createMaterialCategory: async ({ description, user }) => {
+      const name = String(description || '').trim();
+      if (!name) throw new ApiError('Enter a category name');
+      const by = String(user || '').slice(0, 200);
+      const [res] = await runWrites([writeRequest('material_category', { Category: name, ...(by ? { CreatedById: by, LastModifiedById: by } : {}) })]);
       return insertedId(res);
     },
     /** Add a new item to the equipment list (the "+" next to Description). Resolves to the new Id, or null if the response has none. */
@@ -466,6 +485,28 @@ export const apexApi = {
 
     /** Signatures saved on a tag (tag_signature rows), oldest first. */
     signatures: async (id, signal) => (await query('tagSignature', { tagId: sqlInt(id) }, signal)).map(signatureFromRow),
+
+    /**
+     * Keep how the tag was signed, so it shows once the tag is read-only: one tag_signature row per tag
+     * (tag_id is unique, so an earlier row is updated). In person: the signature image; sent for signature:
+     * no image, the reason in `description`, plus sent_to / NoSigReason on the tag.
+     */
+    recordSignature: async ({ tagId, existingId, mode, name, email, image, reason, user }) => {
+      const id = sqlInt(tagId);
+      const send = mode === 'send';
+      const row = {
+        name: String(name || email || '').slice(0, 200),
+        role: send ? SIGN_ROLES.send : SIGN_ROLES.inPerson,
+        signature: send ? '' : image || '',
+        description: send ? String(reason || '').slice(0, 2000) : String(email || '').slice(0, 2000),
+        LastModifiedById: String(user || '').slice(0, 200),
+      };
+      const requests = [existingId
+        ? writeRequest('tag_signature', { Id: sqlInt(existingId), ...row })
+        : writeRequest('tag_signature', { tag_id: id, CreatedById: row.LastModifiedById, ...row })];
+      requests.push(writeRequest('tags', { Id: id, sent_to: send ? String(email || '').slice(0, 100) : '', NoSigReason: send ? String(reason || '').slice(0, 200) : '' }));
+      await runWrites(requests);
+    },
 
     /** A tag's attached files (photos, audio, documents), oldest first. */
     photos: async (id, signal) => (await query('tagPhotos', { tagId: sqlInt(id) }, signal)).map(photoFromRow),

@@ -74,7 +74,7 @@ it('reads the signatures saved on a tag (the second captured query)', async () =
   globalThis.fetch = vi.fn().mockResolvedValue(json({ data: { records: [{ Id: '5', tag_id: '10000099', name: 'Sean Hubert', role: 'Approver', signature: 'data:image/png;base64,AAAA', CreatedDate: '2026-10-30 12:00:00', description: 'in person' }] } }));
   const [s] = await apexApi.tags.signatures('10000099');
   expect(sqlOf(globalThis.fetch.mock.calls[0][0])).toBe("select * from tag_signature where tag_id='10000099'");
-  expect(s).toEqual({ id: '5', name: 'Sean Hubert', role: 'Approver', description: 'in person', signedAt: '2026-10-30 12:00:00', image: 'data:image/png;base64,AAAA' });
+  expect(s).toEqual({ id: '5', name: 'Sean Hubert', role: 'Approver', sent: false, description: 'in person', signedAt: '2026-10-30 12:00:00', image: 'data:image/png;base64,AAAA' });
   expect(decodeCaptured('c2VsZWN0ICogZnJvbSB0YWdfc2lnbmF0dXJlIHdoZXJlIHRhZ19pZD0nIDEwMDAwMDk5Jw')).toBe("select * from tag_signature where tag_id=' 10000099'");
 });
 
@@ -86,4 +86,25 @@ it('turns a stored signature into something an image can show, or nothing', () =
   expect(signatureSrc('https://dl.dropboxusercontent.com/x/sig.png?dl=1')).toBe('https://dl.dropboxusercontent.com/x/sig.png?dl=1');
   for (const bad of ['', null, undefined, 'not an image', 'javascript:alert(1)', 'data:text/html;base64,PHNjcmlwdD4=', '<svg onload=alert(1)>']) expect(signatureSrc(bad)).toBeNull();
   expect(signatureFromRow({ Id: '1', name: 'x', signature: 'junk' }).image).toBeNull();
+});
+
+it('keeps an in-person signature on the tag: a tag_signature row with the image, and clears sent_to / NoSigReason', async () => {
+  const fetchMock = vi.fn().mockImplementation(async () => json({ success: true, Id: 7 }));
+  globalThis.fetch = fetchMock;
+  await apexApi.tags.recordSignature({ tagId: '10000099', mode: 'in-person', name: 'Sean Hubert', email: 's@x.com', image: 'data:image/png;base64,AAAA', reason: 'Not Onsite', user: 'Jitu' });
+  const [[u1, i1], [u2, i2]] = fetchMock.mock.calls;
+  expect(u1).toBe('https://emachine.instantar.io/datamodel/api/tag_signature');
+  expect(Object.fromEntries(new URLSearchParams(i1.body))).toEqual({ tag_id: '10000099', name: 'Sean Hubert', role: 'Signed in person', signature: 'data:image/png;base64,AAAA', description: 's@x.com', CreatedById: 'Jitu', LastModifiedById: 'Jitu' });
+  expect(u2).toBe('https://emachine.instantar.io/datamodel/api/tags');
+  expect(Object.fromEntries(new URLSearchParams(i2.body))).toEqual({ Id: '10000099', sent_to: '', NoSigReason: '' });
+});
+
+it('keeps who a tag was sent to and why, updating the tag\'s existing signature row', async () => {
+  const fetchMock = vi.fn().mockImplementation(async () => json({ success: true }));
+  globalThis.fetch = fetchMock;
+  await apexApi.tags.recordSignature({ tagId: '10000099', existingId: '5', mode: 'send', name: 'Sean Hubert', email: 's@x.com', image: 'data:image/png;base64,AAAA', reason: 'Refused to Sign', user: 'Jitu' });
+  const [[, i1], [, i2]] = fetchMock.mock.calls;
+  expect(Object.fromEntries(new URLSearchParams(i1.body))).toEqual({ Id: '5', name: 'Sean Hubert', role: 'Sent for signature', signature: '', description: 'Refused to Sign', LastModifiedById: 'Jitu' });
+  expect(Object.fromEntries(new URLSearchParams(i2.body))).toEqual({ Id: '10000099', sent_to: 's@x.com', NoSigReason: 'Refused to Sign' });
+  expect(signatureFromRow({ Id: '5', role: 'Sent for signature' }).sent).toBe(true);
 });

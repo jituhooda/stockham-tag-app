@@ -8,6 +8,29 @@ import { log } from './logger';
 
 const str = (v) => (v == null ? '' : String(v));
 
+/**
+ * The signature as a small PNG data URL for tag_signature.signature (a TEXT column, at most 64 KB):
+ * redrawn at most `maxWidth` wide, and smaller again until it fits. Resolves to '' if it can't be made to fit.
+ */
+export async function compactSignature(dataUrl, { maxWidth = 600, limit = 60000 } = {}) {
+  if (!dataUrl) return '';
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = dataUrl;
+  });
+  for (let w = Math.min(maxWidth, img.naturalWidth || maxWidth); w >= 150; w = Math.round(w * 0.75)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * w));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const out = canvas.toDataURL('image/png');
+    if (out.length <= limit) return out;
+  }
+  return dataUrl.length <= limit ? dataUrl : '';
+}
+
 /** A data URL (or bare base64) of a PNG → bare base64, which is what the service expects. */
 export const pngBase64 = (v) => str(v).replace(/^data:image\/[a-z+.-]+;base64,/i, '').replace(/\s+/g, '');
 

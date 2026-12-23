@@ -6,7 +6,7 @@ import { ActionBar, SearchSelect, SignaturePad, SubmitButton, useToast } from '.
 import { useMasterData } from '../../hooks/useMasterData';
 import { apexApi } from '../../lib/apexApi';
 import { WritesDisabledError } from '../../lib/apexHttp';
-import { buildSignedDocBody, postSignedDoc, recallSignedDoc, rememberSignedDoc, signedDocLinks, signedDocProblems } from '../../lib/signedDoc';
+import { buildSignedDocBody, compactSignature, postSignedDoc, recallSignedDoc, rememberSignedDoc, signedDocLinks, signedDocProblems } from '../../lib/signedDoc';
 import { NEW_TAG_ID } from '../../services/tagModel';
 import { SEND_REASONS, signatureProblems, submitProblems, tabForProblem } from '../../services/validation';
 import { useApp } from '../../state/AppContext';
@@ -45,13 +45,15 @@ export function SignTab({ tag, save, goTo, refresh, readOnly, busy, editor, foll
   }, [tag.customerName, tag.customerId, fromContacts]);
   const customer = tag.customerName || fromContacts || customerName;
 
-  // Signatures already saved on the tag.
+  // Signatures already saved on the tag (read again once Submit has recorded one).
+  const [onFileLoaded, setOnFileLoaded] = useState(false);
+  const [onFileVersion, setOnFileVersion] = useState(0);
   useEffect(() => {
     if (isNew) return undefined;
     const ctrl = new AbortController();
-    apexApi.tags.signatures(tag.id, ctrl.signal).then(setOnFile, () => {});
+    apexApi.tags.signatures(tag.id, ctrl.signal).then(setOnFile, () => {}).finally(() => !ctrl.signal.aborted && setOnFileLoaded(true));
     return () => ctrl.abort();
-  }, [isNew, tag.id]);
+  }, [isNew, tag.id, onFileVersion]);
 
   const options = useMemo(() => {
     const dup = new Set();
@@ -134,6 +136,21 @@ export function SignTab({ tag, save, goTo, refresh, readOnly, busy, editor, foll
       if (cost && cost.ok === false && !cost.skipped) toast(`Submitted, but the Autodesk cost items were not created: ${String(cost.error || 'unknown error').slice(0, 200)}`, 'error');
       if (links.pdf) rememberSignedDoc(current.id, links);
       setStage('Finishing…');
+      // Keep the signature (or who it was sent to and why) on the tag, to show once it is read-only.
+      try {
+        await apexApi.tags.recordSignature({
+          tagId: current.id,
+          existingId: onFile[0]?.id,
+          mode: sig.mode,
+          name: sig.approver,
+          email: sig.email,
+          image: sig.mode === 'send' ? '' : await compactSignature(sig.image),
+          reason: sig.reason,
+          user: user.name,
+        });
+      } catch {
+        toast('Submitted, but the signature could not be kept on the tag, so it won’t show here.', 'error');
+      }
       let done;
       try {
         done = await apexApi.tags.finishSubmit(current.id);
@@ -143,6 +160,7 @@ export function SignTab({ tag, save, goTo, refresh, readOnly, busy, editor, foll
         return;
       }
       editor.accept(done);
+      setOnFileVersion((v) => v + 1);
       refresh?.();
       if (sig.mode === 'send') setSentTo(sig.email);
       else setDoneLinks(links);
@@ -169,19 +187,10 @@ export function SignTab({ tag, save, goTo, refresh, readOnly, busy, editor, foll
             <SignedDocLinks links={signedDoc} />
           </section>
         )}
-        {onFile.length > 0 && (
-          <section className="sig-on-file" aria-label="Signature on file">
-            <span className="field-label caps">Signed</span>
-            {onFile.map((s) => (
-              <div key={s.id} className="sig-on-file__item">
-                {s.image && <img src={s.image} alt={`Signature of ${s.name}`} />}
-                <p><strong>{s.name || 'Signed'}</strong>{s.role ? ` · ${s.role}` : ''}</p>
-                {(s.signedAt || s.description) && <p className="muted small">{[s.signedAt, s.description].filter(Boolean).join(' · ')}</p>}
-              </div>
-            ))}
-          </section>
-        )}
-
+        {readOnly && !isNew ? (
+          <SignatureRecord record={onFile[0]} tag={tag} loading={!onFileLoaded} />
+        ) : (
+        <>
         <span className="field-label">Approver from {customer || 'the customer'}</span>
         <div className="desc-picker">
           <SearchSelect value={sig.approver} options={options} loading={contacts.loading} disabled={readOnly || !tag.customerId} ariaLabel="Approver"
@@ -238,6 +247,8 @@ export function SignTab({ tag, save, goTo, refresh, readOnly, busy, editor, foll
           </label>
           </>
         )}
+        </>
+        )}
 
       </div>
       {!readOnly && (
@@ -251,3 +262,49 @@ export function SignTab({ tag, save, goTo, refresh, readOnly, busy, editor, foll
     </>
   );
 }
+
+/** How a submitted tag was signed: the signature itself (in person), or who it was sent to and why (by email). Read-only. */
+function SignatureRecord({ record, tag, loading }) {
+  if (loading) return <p className="muted sig-record__note">Loading the signature…</p>;
+  const sent = record ? record.sent : !!(tag.sentTo || tag.noSignReason);
+  if (!record && !sent) {
+    return (
+      <section className="sig-on-file" aria-label="Signature">
+        <span className="field-label caps">Signature</span>
+        <p className="muted">This tag’s signature isn’t stored in the app. Open the signed document to see it.</p>
+      </section>
+    );
+  }
+  const when = record?.signedAt ? formatWhen(record.signedAt) : '';
+  if (sent) {
+    const reason = record?.description || tag.noSignReason;
+    const name = record?.name || tag.sentTo;
+    return (
+      <section className="sig-on-file" aria-label="Sent for signature">
+        <span className="field-label caps">Sent for signature</span>
+        <dl className="sig-record">
+          <dt>Sent to</dt>
+          <dd><strong>{name}</strong>{tag.sentTo && tag.sentTo !== name ? <span className="muted"> · {tag.sentTo}</span> : null}</dd>
+          <dt>Reason not signed in person</dt>
+          <dd>{reason || '—'}</dd>
+          {when && <><dt>Sent</dt><dd>{when}</dd></>}
+        </dl>
+      </section>
+    );
+  }
+  return (
+    <section className="sig-on-file" aria-label="Signed in person">
+      <span className="field-label caps">Signed in person</span>
+      {record.image
+        ? <img className="sig-record__img" src={record.image} alt={`Signature of ${record.name}`} draggable={false} />
+        : <p className="muted">The signature picture isn’t stored in the app. Open the signed document to see it.</p>}
+      <p><strong>{record.name || 'Approver'}</strong>{record.description ? <span className="muted"> · {record.description}</span> : null}</p>
+      {when && <p className="muted small">Signed {when}</p>}
+    </section>
+  );
+}
+
+const formatWhen = (v) => {
+  const d = new Date(String(v).replace(' ', 'T'));
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+};

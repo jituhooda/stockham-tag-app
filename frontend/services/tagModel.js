@@ -57,7 +57,7 @@ export function jobInDivisions(jobDivision, divisions) {
 }
 
 export const emptyLabor = () => ({ key: lineKey(), id: '', employeeId: '', employeeName: '', tradeId: '', trade: '', regular: '', overtime: '', doubleTime: '' });
-export const emptyMaterial = () => ({ key: lineKey(), id: '', materialId: '', description: '', qty: '', length: '' });
+export const emptyMaterial = () => ({ key: lineKey(), id: '', materialId: '', categoryId: '', category: '', description: '', qty: '', length: '' });
 export const emptyEquipment = () => ({ key: lineKey(), id: '', equipmentId: '', description: '', qty: '' });
 export const emptyExpense = () => ({ key: lineKey(), id: '', expenseId: '', type: '', description: '', amount: '' });
 
@@ -88,6 +88,8 @@ export function newTag() {
     pmEmail: '',
     address: '',
     createdBy: '',
+    sentTo: '',
+    noSignReason: '',
     lastModified: '',
     labor: [],
     materials: [],

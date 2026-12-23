@@ -75,9 +75,16 @@ an error the line stays. Deleting a whole tag isn't implemented (no request capt
 
 ## Adding a new material or equipment to the list
 
-The "+" next to a material's Description opens "Add New Material" (Description text, Type = one of the trades
-from the `trades` list). On ✓ the app sends `POST /datamodel/api/materials_master` with
-`description=<name>&CostCodeID=<trade Id>` (header `eml-service: True`), then reloads the list with
+A material line first picks a **Category** (from `materialCategories`:
+`SELECT Id, Category FROM material_category ORDER BY Category`; the list shows the Category name, the Id is what links
+a material), then a Description from that category's materials (`materials_master.CategoryID`). Changing the category
+clears a material that isn't in it. The "+" next to Category opens "Add New Category" and sends
+`POST /datamodel/api/material_category` with `Category=<name>&CreatedById=<user>&LastModifiedById=<user>`, then reloads
+the categories and selects the new one (an existing name, any case, is selected instead).
+
+The "+" next to a material's Description opens "Add New Material" (Description text, Category = starts on the line's
+category, Type = one of the trades from the `trades` list). On ✓ the app sends `POST /datamodel/api/materials_master` with
+`description=<name>&CostCodeID=<trade Id>&CategoryID=<category Id>` (header `eml-service: True`), then reloads the list with
 `select * from materials_master` and selects the new item on that line. The Id is taken from the response if
 there is one; otherwise it is found in the reloaded list by name. If the name already exists, nothing is
 created and the existing item is selected. Equipment works the same way: the "+" opens "Equipment Name" and sends
@@ -139,6 +146,10 @@ The Issues tab links Autodesk Forma issues to the tag.
   The list shows names, sorted; the chosen contact's name and email appear under the signature pad, and the email pre-fills
   "Send for signature". The choice and the drawn signature are not saved by **Save** and don't count as unsaved changes.
 - **Signature on file (captured read):** `select * from tag_signature where tag_id='<id>'` (`tagSignature`) is read when the tab opens.
+- **Keeping the signature (after Submit):** one `tag_signature` row per tag (POST `/datamodel/api/tag_signature`; updated by `Id` if the tag already has one).
+  In person: `role` = "Signed in person", `signature` = the signature as a PNG data URL (redrawn small enough for the TEXT column), `description` = the approver's email.
+  Sent for signature: `role` = "Sent for signature", no `signature`, `description` = the reason; the tag also gets `sent_to` (email) and `NoSigReason`.
+  A submitted (read-only) tag's Sign tab shows this instead of the approver/signature inputs: the signature picture and signer, or who it was sent to and why.
   Columns: `Id, tag_id, name, role, signature, CreatedDate, CreatedById, LastModifiedDate, LastModifiedById, description`. A tag that
   already has a row shows "Signed" with the name, role, date and, if the `signature` value is an image (data URL, link or base64
   PNG/JPEG/SVG), the picture. The table was empty when this was written, so the stored format is not confirmed.

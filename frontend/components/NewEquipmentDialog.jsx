@@ -4,9 +4,12 @@ import { Overlay } from './ui';
 
 /**
  * "+" next to an equipment line's Description: add a new item to the equipment list (name only).
+ * Also used for a new material category (pass the label props).
  * `onCreate({ description })` may be async and should throw to show an error.
  */
-export function NewEquipmentDialog({ onCancel, onCreate }) {
+export function NewEquipmentDialog({
+  onCancel, onCreate, title = 'Add New Equipment', label = 'Equipment Name', placeholder = 'Enter Equipment Name', saveLabel = 'Save new equipment',
+}) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,16 +37,16 @@ export function NewEquipmentDialog({ onCancel, onCreate }) {
   return (
     <Overlay>
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
-      <form className="dialog dialog--form" role="dialog" aria-modal="true" aria-label="Add New Equipment" aria-busy={busy} onSubmit={submit}>
+      <form className="dialog dialog--form" role="dialog" aria-modal="true" aria-label={title} aria-busy={busy} onSubmit={submit}>
         <label className="dialog__row dialog__row--equipment">
-          <span>Equipment Name</span>
+          <span>{label}</span>
           <input className="input" value={name} maxLength={200} autoFocus autoComplete="off" disabled={busy}
-            placeholder="Enter Equipment Name" onChange={(e) => setName(e.target.value)} />
+            placeholder={placeholder} onChange={(e) => setName(e.target.value)} />
         </label>
         {error && <p className="dialog__error" role="alert">{error}</p>}
         <div className="dialog__actions">
           <button type="button" className="dialog__btn dialog__btn--no" aria-label="Cancel" disabled={busy} onClick={onCancel}><IconClose size={36} /></button>
-          <button type="submit" className="dialog__btn dialog__btn--yes" aria-label="Save new equipment" disabled={!ready}>
+          <button type="submit" className="dialog__btn dialog__btn--yes" aria-label={saveLabel} disabled={!ready}>
             {busy ? <span className="dialog__spinner" role="status" aria-label="Adding" /> : <IconCheck size={36} />}
           </button>
         </div>
