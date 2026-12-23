@@ -293,34 +293,13 @@ function MaterialSection(props) {
   const { adding, setAdding, create } = useAddMasterItem({
     list, change, noun: 'material',
     apply: (item) => ({ materialId: String(item.id), description: item.label, categoryId: item.categoryId || '', category: categoryName(item.categoryId) }),
-    send: async ({ newCategory, ...input }) => {
-      const categoryId = newCategory ? await categoryFor(newCategory) : input.categoryId;
-      return apexApi.master.createMaterial({ ...input, categoryId });
-    },
+    send: (input) => apexApi.master.createMaterial(input),
   });
   const addCategory = useAddMasterItem({
     list: categoryList, change, noun: 'category',
     apply: (item) => ({ categoryId: String(item.id), category: item.label, materialId: '', description: '' }),
     send: (input) => apexApi.master.createMaterialCategory({ ...input, user: user?.email || user?.name }),
   });
-
-  /** A category typed in "Add New Material": use the existing one with that name (any case), else create it. */
-  const categoryFor = async (name) => {
-    const find = (items) => items.find((c) => c.label.toLowerCase() === name.toLowerCase());
-    const existing = find(categoryList.data);
-    if (existing) return existing.id;
-    let id;
-    try {
-      id = await apexApi.master.createMaterialCategory({ description: name, user: user?.email || user?.name });
-    } catch (e) {
-      if (e instanceof WritesDisabledError) throw new Error('Saving to eMachine is turned off, so the category was not added.');
-      throw e;
-    }
-    const fresh = await categoryList.reload();
-    const made = (id != null && fresh.find((c) => c.id === String(id))) || find(fresh);
-    if (!made) throw new Error('The category was added but could not be found. Refresh and try again.');
-    return made.id;
-  };
 
   // A new category clears the material unless it is in that category.
   const pickCategory = (l, o) => {

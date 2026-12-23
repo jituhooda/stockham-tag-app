@@ -6,26 +6,21 @@ import { Overlay } from './ui';
 /**
  * "+" next to a material's Description: add a new item to the material list.
  * Description is free text; Category is a material category (shown by name, saved as CategoryID) and starts on
- * the line's category, or "+ New category" to type a new one; Type is one of the trades (its Id is saved as CostCodeID).
- * `onCreate({ description, categoryId, newCategory, costCodeId })` may be async and should throw to show an error;
- * `newCategory` is set (and `categoryId` empty) when a new category was typed.
+ * the line's category; Type is one of the trades (its Id is saved as CostCodeID).
+ * `onCreate({ description, categoryId, costCodeId })` may be async and should throw to show an error.
  */
-const NEW = '__new__';
-
 export function NewMaterialDialog({ onCancel, onCreate, categoryId: startCategory = '' }) {
   const trades = useMasterData('trades');
   const categories = useMasterData('materialCategories');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState(startCategory);
-  const [newCategory, setNewCategory] = useState('');
   const [typeId, setTypeId] = useState('');
-  const creatingCategory = categoryId === NEW;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   // Start on the first type, like the existing app.
   const chosen = typeId || trades.data[0]?.id || '';
-  const ready = description.trim() && (creatingCategory ? newCategory.trim() : categoryId) && chosen && !busy;
+  const ready = description.trim() && categoryId && chosen && !busy;
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && !busy && onCancel();
@@ -39,12 +34,7 @@ export function NewMaterialDialog({ onCancel, onCreate, categoryId: startCategor
     setBusy(true);
     setError('');
     try {
-      await onCreate({
-        description: description.trim(),
-        categoryId: creatingCategory ? '' : categoryId,
-        newCategory: creatingCategory ? newCategory.trim() : '',
-        costCodeId: chosen,
-      });
+      await onCreate({ description: description.trim(), categoryId, costCodeId: chosen });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -66,16 +56,8 @@ export function NewMaterialDialog({ onCancel, onCreate, categoryId: startCategor
           <select className="input" value={categoryId} disabled={busy || categories.loading} onChange={(e) => setCategoryId(e.target.value)}>
             {!categoryId && <option value="">Choose a category</option>}
             {categories.data.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            <option value={NEW}>+ New category…</option>
           </select>
         </label>
-        {creatingCategory && (
-          <label className="dialog__row">
-            <span>New Category</span>
-            <input className="input" value={newCategory} maxLength={200} autoFocus autoComplete="off" disabled={busy}
-              placeholder="Enter Category Name" onChange={(e) => setNewCategory(e.target.value)} />
-          </label>
-        )}
         <label className="dialog__row">
           <span>Type</span>
           <select className="input" value={chosen} disabled={busy || trades.loading} onChange={(e) => setTypeId(e.target.value)}>
