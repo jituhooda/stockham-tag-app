@@ -54,3 +54,9 @@ it('adds a material category by name (Category + who created it) and reads categ
   await expect(apexApi.master.createMaterialCategory({ description: ' ' })).rejects.toThrow(/category name/);
   expect(await apexApi.master.materialCategories()).toEqual([{ id: '10000000', label: 'Studs' }]);
 });
+
+it('never creates a tag without a job', async () => {
+  globalThis.fetch = vi.fn();
+  await expect(apexApi.tags.create({ id: 'new', jobNo: ' ', labor: [], materials: [], equipment: [], expenses: [], issues: [] })).rejects.toThrow(/Select a job/);
+  expect(globalThis.fetch).not.toHaveBeenCalled();
+});

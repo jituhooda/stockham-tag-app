@@ -31,6 +31,10 @@ it('saveProblems only blocks lines eMachine could not store', () => {
   expect(saveProblems({ ...complete, materials: [{ materialId: '' }] })).toEqual(['Every material and equipment line needs a description']);
 });
 
+it('saveProblems refuses a tag without a job', () => {
+  expect(saveProblems({ ...complete, jobNo: '', jobName: '' })).toEqual(['Select a job on the Details tab']);
+});
+
 it('signatureProblems', () => {
   expect(signatureProblems({ approver: 'Sean', mode: 'in-person', image: '' })).toEqual(['The approver needs to sign above']);
   expect(signatureProblems({ approver: 'Sean', mode: 'send', email: 'sean@pb.com', reason: 'Not Onsite' })).toEqual([]);

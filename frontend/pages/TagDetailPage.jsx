@@ -30,6 +30,18 @@ const TABS = [
 /** Remount per tag so editor state never leaks between tags; each "Add Tag" also starts a fresh new tag. */
 export function TagDetailPage() {
   const { id = '' } = useParams();
+  const { state } = useLocation();
+  // A new tag only starts from Add Tag's job picker; a reload or direct link to /tags/new has no job.
+  if (id === NEW_TAG_ID && !state?.job?.jobNo) {
+    return (
+      <div className="detail-page">
+        <div className="placeholder">
+          <p>A new tag needs a job. Tap “Add Tag” and choose a job to start one.</p>
+          <Link className="btn btn--dark" to="/">Back to tags</Link>
+        </div>
+      </div>
+    );
+  }
   return <TagDetail key={id === NEW_TAG_ID ? `${id}:${newTagSession()}` : id} id={id} />;
 }
 

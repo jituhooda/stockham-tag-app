@@ -457,6 +457,7 @@ export const apexApi = {
 
     /** Create a tag and its lines. The tag number is read again so two people creating tags at once don't share one. */
     create: async (form) => {
+      if (!String(form.jobNo || '').trim()) throw new ApiError('Select a job on the Details tab');
       const tagNumber = await apexApi.tags.nextNumber(form.jobNo).catch(() => '');
       if (tagNumber) form = { ...form, tagNumber };
       const [res] = await runWrites([newTagRequest(form)]);

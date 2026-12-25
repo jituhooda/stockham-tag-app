@@ -22,8 +22,8 @@ export function submitProblems(tag) {
   return p;
 }
 
-/** Problems that stop a save: eMachine needs the chosen master record on every line. */
-export const saveProblems = (tag) => submitProblems(tag).filter((m) => !/job|description on|at least one/i.test(m));
+/** Problems that stop a save: every tag needs a job, and eMachine needs the chosen master record on every line. */
+export const saveProblems = (tag) => submitProblems(tag).filter((m) => !/description on|at least one/i.test(m));
 
 export function signatureProblems({ approver, mode, email, image, reason }) {
   const p = [];
